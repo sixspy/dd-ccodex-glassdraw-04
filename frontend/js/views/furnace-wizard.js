@@ -66,6 +66,58 @@
 
       onMounted(loadRuns);
 
+      async function editSpeed(r, value) {
+        error.value = "";
+        message.value = "";
+        const d = GlassSpeedDisplay.describeRun(r);
+        if (!d.editable) return;
+        try {
+          const res = await GlassApi.furnace.editSpeed(r.id, Number(value), d.version);
+          message.value = (res.run && res.run.run_code ? res.run.run_code : "机次") + " 拉速已改并生效";
+          await loadRuns();
+        } catch (e) {
+          // 服务端以结批锁速/版本冲突拒绝，错误原样展示，不把新手改值当成生效
+          error.value = e.message;
+        }
+      }
+
+      function speedCell(r) {
+        const d = GlassSpeedDisplay.describeRun(r);
+        return h("td", {}, [
+          h("div", {}, d.display),
+          h("span", { class: d.locked ? "badge warn" : "badge" }, d.badge),
+          h(
+            "div",
+            { style: "margin-top:0.35rem;display:flex;gap:0.35rem;align-items:center" },
+            [
+              h("input", {
+                type: "number",
+                step: "0.1",
+                value: d.effective,
+                disabled: !d.editable,
+                title: d.note || "",
+                onInput: function (e) {
+                  e.target.dataset.pending = e.target.value;
+                },
+              }),
+              h(
+                "button",
+                {
+                  class: "secondary",
+                  disabled: !d.editable,
+                  onClick: function (e) {
+                    const input = e.target.parentNode.querySelector("input");
+                    editSpeed(r, input.value);
+                  },
+                },
+                d.editable ? "改速" : "已锁定"
+              ),
+            ]
+          ),
+          d.note ? h("div", { style: "font-size:0.75rem;opacity:0.75" }, d.note) : null,
+        ]);
+      }
+
       function fieldBlock() {
         if (step.value === 1) {
           return [
@@ -163,28 +215,32 @@
             h(
               "table",
               { class: "data" },
-              h("thead", {}, [
-                h("tr", {}, [
-                  h("th", {}, "机次号"),
-                  h("th", {}, "炉线"),
-                  h("th", {}, "目标温"),
-                  h("th", {}, "峰值"),
-                  h("th", {}, "状态"),
+              [
+                h("thead", {}, [
+                  h("tr", {}, [
+                    h("th", {}, "机次号"),
+                    h("th", {}, "炉线"),
+                    h("th", {}, "目标温"),
+                    h("th", {}, "峰值"),
+                    h("th", {}, "拉速"),
+                    h("th", {}, "状态"),
+                  ]),
                 ]),
-              ]),
-              h(
-                "tbody",
-                {},
-                runs.value.map(function (r) {
-                  return h("tr", { key: r.id }, [
-                    h("td", {}, r.run_code),
-                    h("td", {}, r.furnace_lane),
-                    h("td", {}, r.target_celsius),
-                    h("td", {}, r.actual_peak_celsius != null ? r.actual_peak_celsius : "—"),
-                    h("td", {}, r.batch_status),
-                  ]);
-                })
-              )
+                h(
+                  "tbody",
+                  {},
+                  runs.value.map(function (r) {
+                    return h("tr", { key: r.id }, [
+                      h("td", {}, r.run_code),
+                      h("td", {}, r.furnace_lane),
+                      h("td", {}, r.target_celsius),
+                      h("td", {}, r.actual_peak_celsius != null ? r.actual_peak_celsius : "—"),
+                      speedCell(r),
+                      h("td", {}, r.batch_status),
+                    ]);
+                  })
+                ),
+              ]
             ),
           ]),
         ]);

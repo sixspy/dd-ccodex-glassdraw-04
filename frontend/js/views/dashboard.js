@@ -26,6 +26,7 @@
                 group("炉温开次", [
                   ["在运机次", d.furnace.active_runs],
                   ["已结批", d.furnace.closed_runs],
+                  ["结批锁速", d.furnace.closed_speed_frozen_runs],
                   ["未达线", d.furnace.below_line_runs],
                 ]),
                 group("退火曲线", [

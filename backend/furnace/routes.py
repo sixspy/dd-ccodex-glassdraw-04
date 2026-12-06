@@ -24,6 +24,7 @@ class CreateRunBody(BaseModel):
 
 class SpeedBody(BaseModel):
     draw_speed_mm_min: float = Field(gt=0, le=40)
+    expected_version: int | None = None
 
 
 class PeakBody(BaseModel):
@@ -62,17 +63,32 @@ def create_run(body: CreateRunBody, authorization: str | None = Header(default=N
 
 @router.patch("/runs/{run_id}/speed")
 def patch_speed(run_id: int, body: SpeedBody, authorization: str | None = Header(default=None)) -> dict:
-    _require_session(authorization)
-    result = furnace_svc.update_run_speed(run_id, body.draw_speed_mm_min)
+    session = _require_session(authorization)
+    result = furnace_svc.update_run_speed(
+        run_id,
+        body.draw_speed_mm_min,
+        actor_id=session["user_id"],
+        expected_version=body.expected_version,
+    )
     if not result.get("ok"):
-        raise HTTPException(status_code=400, detail=result.get("reason"))
+        status = 409 if result.get("code") in ("locked", "conflict") else 400
+        raise HTTPException(status_code=status, detail=result)
     return result
+
+
+@router.get("/runs/{run_id}/audit")
+def run_audit(run_id: int, authorization: str | None = Header(default=None)) -> dict:
+    _require_session(authorization)
+    return {"items": furnace_svc.list_audit(run_id)}
 
 
 @router.post("/runs/{run_id}/close")
 def close_run(run_id: int, authorization: str | None = Header(default=None)) -> dict:
-    _require_session(authorization)
-    return furnace_svc.close_run_batch(run_id)
+    session = _require_session(authorization)
+    result = furnace_svc.close_run_batch(run_id, actor_id=session["user_id"])
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("reason"))
+    return result
 
 
 @router.post("/runs/{run_id}/peak")

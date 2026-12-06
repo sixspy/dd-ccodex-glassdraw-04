@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS furnace_runs (
     target_celsius REAL NOT NULL,
     actual_peak_celsius REAL,
     draw_speed_mm_min REAL NOT NULL DEFAULT 12.0,
+    effective_draw_speed_mm_min REAL,
+    speed_version INTEGER NOT NULL DEFAULT 1,
     batch_status TEXT NOT NULL DEFAULT 'draft',
     maint_plate_on INTEGER NOT NULL DEFAULT 0,
     opened_at TEXT,
@@ -34,6 +36,7 @@ CREATE TABLE IF NOT EXISTS anneal_curves (
     hold_minutes INTEGER NOT NULL,
     setpoint_celsius REAL NOT NULL,
     cool_rate_c_per_min REAL NOT NULL,
+    draw_speed_mm_min REAL,
     segment_status TEXT NOT NULL DEFAULT 'pending',
   fan_feedback_ok INTEGER NOT NULL DEFAULT 1,
     logged_to_kiln INTEGER NOT NULL DEFAULT 0,
@@ -116,6 +119,17 @@ CREATE TABLE IF NOT EXISTS mutex_events (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS audit_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id INTEGER,
+    event_type TEXT NOT NULL,
+    actor_id INTEGER,
+    payload_json TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (run_id) REFERENCES furnace_runs(id),
+    FOREIGN KEY (actor_id) REFERENCES users(id)
+);
+
 CREATE TABLE IF NOT EXISTS shadow_holds (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     lot_id INTEGER NOT NULL,
@@ -138,4 +152,5 @@ TABLE_NAMES = [
     "maint_plates",
     "mutex_events",
     "shadow_holds",
+    "audit_events",
 ]

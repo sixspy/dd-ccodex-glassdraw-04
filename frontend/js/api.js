@@ -60,6 +60,18 @@
       closeRun(id) {
         return request("/api/v1/furnace/runs/" + id + "/close", { method: "POST" });
       },
+      editSpeed(id, drawSpeedMmMin, expectedVersion) {
+        return request("/api/v1/furnace/runs/" + id + "/speed", {
+          method: "PATCH",
+          body: JSON.stringify({
+            draw_speed_mm_min: drawSpeedMmMin,
+            expected_version: expectedVersion,
+          }),
+        });
+      },
+      audit(id) {
+        return request("/api/v1/furnace/runs/" + id + "/audit");
+      },
     },
     anneal: {
       curves() {

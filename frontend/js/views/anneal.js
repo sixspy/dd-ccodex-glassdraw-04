@@ -124,36 +124,44 @@
               h(
                 "table",
                 { class: "data" },
-                h("thead", {}, [
-                  h("tr", {}, [
-                    h("th", {}, "段"),
-                    h("th", {}, "保温"),
-                    h("th", {}, "设定温"),
-                    h("th", {}, "状态"),
-                    h("th", {}, "操作"),
+                [
+                  h("thead", {}, [
+                    h("tr", {}, [
+                      h("th", {}, "段"),
+                      h("th", {}, "保温"),
+                      h("th", {}, "设定温"),
+                      h("th", {}, "段速"),
+                      h("th", {}, "状态"),
+                      h("th", {}, "操作"),
+                    ]),
                   ]),
-                ]),
-                h(
-                  "tbody",
-                  {},
-                  curves.value.map(function (c) {
-                    return h("tr", { key: c.id }, [
-                      h("td", {}, c.segment_no),
-                      h("td", {}, c.hold_minutes + " min"),
-                      h("td", {}, c.setpoint_celsius + " ℃"),
-                      h("td", {}, statusBadge(c.segment_status)),
-                      h(
-                        "td",
-                        {},
+                  h(
+                    "tbody",
+                    {},
+                    curves.value.map(function (c) {
+                      return h("tr", { key: c.id }, [
+                        h("td", {}, c.segment_no),
+                        h("td", {}, c.hold_minutes + " min"),
+                        h("td", {}, c.setpoint_celsius + " ℃"),
                         h(
-                          "button",
-                          { class: "secondary", onClick: function () { activate(c.segment_no); } },
-                          "开下一段"
-                        )
-                      ),
-                    ]);
-                  })
-                )
+                          "td",
+                          {},
+                          c.draw_speed_mm_min != null ? c.draw_speed_mm_min + " mm/min" : "—"
+                        ),
+                        h("td", {}, statusBadge(c.segment_status)),
+                        h(
+                          "td",
+                          {},
+                          h(
+                            "button",
+                            { class: "secondary", onClick: function () { activate(c.segment_no); } },
+                            "开下一段"
+                          )
+                        ),
+                      ]);
+                    })
+                  ),
+                ]
               ),
             ]),
           ]),

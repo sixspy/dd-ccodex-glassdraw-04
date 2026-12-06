@@ -42,6 +42,13 @@ def list_all_curves(limit: int = 100) -> list[dict[str, Any]]:
 def upsert_segment(run_id: int, segment_no: int, payload: dict[str, Any]) -> dict[str, Any]:
     conn = get_connection()
     try:
+        run = fetch_one(conn, "SELECT * FROM furnace_runs WHERE id = ?", (run_id,))
+        if not run:
+            return {"ok": False, "reason": "机次不存在"}
+        # 段速取当前生效拉速；结批机次照样跟随结批快照，不允许段速脱离机体设定。
+        effective = run.get("effective_draw_speed_mm_min")
+        if effective is None:
+            effective = run.get("draw_speed_mm_min")
         existing = fetch_one(
             conn,
             "SELECT * FROM anneal_curves WHERE run_id = ? AND segment_no = ?",
@@ -50,11 +57,12 @@ def upsert_segment(run_id: int, segment_no: int, payload: dict[str, Any]) -> dic
         if existing:
             conn.execute(
                 "UPDATE anneal_curves SET hold_minutes=?, setpoint_celsius=?, cool_rate_c_per_min=?,"
-                " segment_status=?, fan_feedback_ok=? WHERE id=?",
+                " draw_speed_mm_min=?, segment_status=?, fan_feedback_ok=? WHERE id=?",
                 (
                     int(payload["hold_minutes"]),
                     float(payload["setpoint_celsius"]),
                     float(payload["cool_rate_c_per_min"]),
+                    effective,
                     payload.get("segment_status", existing["segment_status"]),
                     int(payload.get("fan_feedback_ok", existing["fan_feedback_ok"])),
                     existing["id"],
@@ -63,13 +71,15 @@ def upsert_segment(run_id: int, segment_no: int, payload: dict[str, Any]) -> dic
         else:
             conn.execute(
                 "INSERT INTO anneal_curves (run_id, segment_no, hold_minutes, setpoint_celsius,"
-                " cool_rate_c_per_min, segment_status, fan_feedback_ok) VALUES (?,?,?,?,?,?,?)",
+                " cool_rate_c_per_min, draw_speed_mm_min, segment_status, fan_feedback_ok)"
+                " VALUES (?,?,?,?,?,?,?,?)",
                 (
                     run_id,
                     segment_no,
                     int(payload["hold_minutes"]),
                     float(payload["setpoint_celsius"]),
                     float(payload["cool_rate_c_per_min"]),
+                    effective,
                     payload.get("segment_status", "pending"),
                     int(payload.get("fan_feedback_ok", 1)),
                 ),
